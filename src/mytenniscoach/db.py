@@ -121,9 +121,10 @@ def save_session(con, info, shots, meta: dict) -> int:
         last_frame = last.bounce_frame or last.frame
         mv = movement.get(rally, {})
         con.execute("INSERT INTO points (point_id, session_id, seq, start_frame, end_frame, server, rally_length, winner, "
-                    "end_reason, me_distance_m, me_behind_baseline_m, seconds) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "end_reason, me_distance_m, me_behind_baseline_m, seconds, me_side) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     [pid, sid, rally, rs[0].frame, last_frame, who(rs[0].hitter, rally), len(rs), winner, reason,
-                     mv.get("distance_m"), mv.get("behind_baseline_m"), (last_frame - rs[0].frame) / fps])
+                     mv.get("distance_m"), mv.get("behind_baseline_m"), (last_frame - rs[0].frame) / fps,
+                     me_by_rally.get(rally, me_default)])
 
     for s in shots:
         shid = _next_id(con, "shots", "shot_id")

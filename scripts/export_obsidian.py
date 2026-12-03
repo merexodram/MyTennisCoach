@@ -184,6 +184,11 @@ def session_note(s, vals, sessions, review, focus, folder: Path) -> str:
             shutil.copyfile(p, dest / p.name)
             body.append(f"![[Attachments/S{sid:04d}/{p.name}]]")
         body.append("")
+    stats = ROOT / "outputs" / "coach" / f"session_{sid:04d}" / "stats.md"
+    if stats.exists():
+        text = stats.read_text(encoding="utf-8")
+        text = text.split("\n", 1)[1] if text.startswith("# ") else text
+        body += ["## Statistics report", "", text.strip().replace("\n## ", "\n### "), ""]
     if review:
         text = review.split("\n", 1)[1] if review.startswith("# ") else review
         body += ["## Review", "", text.strip(), ""]

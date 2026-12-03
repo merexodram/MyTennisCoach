@@ -142,6 +142,10 @@ METRICS: list[Metric] = [
     # --- Session ----------------------------------------------------------------
     _m("duration_min", "Session", "Recording length", "min", None, "auto"),
     _m("my_shots", "Session", "My shots seen", "count", None, "auto"),
+    _m("time_in_play_pct", "Session", "Share of the recording with the ball in play", "%", None, "auto", 10),
+    _m("rally_seconds_avg", "Session", "Average rally duration", "s", None, "auto", 10),
+    _m("rally_seconds_max", "Session", "Longest rally", "s", "high", "auto"),
+    _m("rallies_near_me", "Session", "Rallies with me at the near end", "count", None, "auto"),
     _m("ball_tracked_pct", "Session", "Ball tracked (data quality)", "%", "high", "auto"),
     # --- Told to the coach --------------------------------------------------------
     _m("games_won", "Score", "Games won", "count", None, "coach"),
@@ -371,6 +375,14 @@ def compute(con, sid: int) -> dict:
     if se.get("duration_s"):
         put("duration_min", (se["duration_s"] / 60.0, 1))
     put("my_shots", (len(mine), len(mine)))
+    secs = [p["seconds"] for p in points if p.get("seconds")]
+    if secs:
+        put("rally_seconds_avg", (float(np.mean(secs)), len(secs)))
+        put("rally_seconds_max", (float(np.max(secs)), len(secs)))
+        if se.get("duration_s"):
+            put("time_in_play_pct", (100.0 * float(np.sum(secs)) / se["duration_s"], len(secs)))
+    near = [p for p in points if p.get("me_side") == "near"]
+    put("rallies_near_me", (len(near), len(points)))
     try:
         q = json.loads(se.get("notes") or "{}").get("quality", {})
         if q.get("ball_tracked_pct") is not None:
@@ -380,9 +392,22 @@ def compute(con, sid: int) -> dict:
     return out
 
 
+# A session found from the sound (sound_session.py) has no ball tracking: only
+# these metrics mean something there; the rest would read as zeros.
+SOUND_ONLY = {"points", "rally_avg", "rally_max", "rally_short_pct", "rally_mid_pct", "rally_long_pct",
+              "duration_min", "time_in_play_pct", "rally_seconds_avg", "rally_seconds_max", "rallies_near_me"}
+
+
 def store(con, sid: int) -> int:
     """Recompute the automatic metrics of a session; coach entries are kept."""
     vals = compute(con, sid)
+    row = con.execute("SELECT notes FROM sessions WHERE session_id = ?", [sid]).fetchone()
+    try:
+        method = json.loads((row[0] if row else None) or "{}").get("method")
+    except Exception:
+        method = None
+    if method == "sound":
+        vals = {k: v for k, v in vals.items() if k in SOUND_ONLY}
     con.execute("DELETE FROM session_metrics WHERE session_id = ? AND source = 'auto'", [sid])
     coach = {r[0] for r in con.execute("SELECT metric FROM session_metrics WHERE session_id = ? AND source = 'coach'",
                                        [sid]).fetchall()}

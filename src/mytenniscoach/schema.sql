@@ -83,6 +83,7 @@ ALTER TABLE shots ADD COLUMN IF NOT EXISTS flight_fit_px DOUBLE;     -- fit erro
 ALTER TABLE points ADD COLUMN IF NOT EXISTS me_distance_m DOUBLE;    -- how far I ran in the rally
 ALTER TABLE points ADD COLUMN IF NOT EXISTS me_behind_baseline_m DOUBLE; -- my average position behind my baseline
 ALTER TABLE points ADD COLUMN IF NOT EXISTS seconds DOUBLE;
+ALTER TABLE points ADD COLUMN IF NOT EXISTS me_side VARCHAR;         -- my end of the court in this rally: near | far
 
 -- One row per session and metric (metrics.py). source: 'auto' measured from
 -- the video, 'coach' told to the coach in the review chat.

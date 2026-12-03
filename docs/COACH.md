@@ -45,6 +45,23 @@ Reference clips are kept; the others carry a keep-until date six months ahead.
 Once the review is stored, the original recording is no longer needed by the
 pipeline. Deleting it is left to you.
 
+## When the ball cannot be tracked (camera on the ground)
+
+`python scripts/sound_session.py part1.mp4 part2.mp4 ...` finds the rallies
+from the sound of the ball, decides from the colour of your shorts
+(`"shorts": "green"` in `data/player.json`) whether you are the near player,
+stores one point per rally, writes `outputs/coach/session_NNNN/stats.md` and
+cuts a summary video of the rallies where you are at the near end. Only
+rally counts, durations, estimated shots and time in play are measured this
+way; serve, in/out, errors and speeds need the camera 2-3 m high.
+
+## Summary video
+
+`python scripts/summary.py --session 10 11` puts only the rallies of one or
+more sessions into one video with a caption per rally
+(`outputs/summary_<dates>.mp4`). By default far-end rallies are left out when
+you are too small to see there.
+
 ## Comparing sessions
 
 - `outputs\dashboard.html`: pick any session and compare it with the previous
